@@ -298,7 +298,6 @@ export default class Image extends SimpleImage {
   component = (props: ComponentProps) => (
     <ImageComponent
       {...props}
-      onClick={this.handleSelect(props)}
       onDownload={this.handleDownload(props)}
       onChangeSize={this.handleChangeSize(props)}
     >
@@ -351,9 +350,7 @@ export default class Image extends SimpleImage {
       node: "image",
       getAttrs: (token: Token) => ({
         src: token.attrGet("src"),
-        alt:
-          (token?.children && token.children[0] && token.children[0].content) ||
-          null,
+        alt: token.content || null,
         ...parseTitleAttribute(token?.attrGet("title") || ""),
       }),
     };
