@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { OAuthClientValidation } from "@shared/validations";
-import OAuthClient from "~/models/oauth/OAuthClient";
+import type OAuthClient from "~/models/oauth/OAuthClient";
 import ImageInput from "~/scenes/Settings/components/ImageInput";
 import Button from "~/components/Button";
 import Flex from "~/components/Flex";
@@ -11,6 +11,7 @@ import Input, { LabelText } from "~/components/Input";
 import isCloudHosted from "~/utils/isCloudHosted";
 import Switch from "../Switch";
 import EventBoundary from "@shared/components/EventBoundary";
+import { InputClientType } from "./InputClientType";
 
 export interface FormData {
   name: string;
@@ -20,6 +21,7 @@ export interface FormData {
   avatarUrl: string;
   redirectUris: string[];
   published: boolean;
+  clientType: "confidential" | "public";
 }
 
 export const OAuthClientForm = observer(function OAuthClientForm_({
@@ -47,6 +49,7 @@ export const OAuthClientForm = observer(function OAuthClientForm_({
       avatarUrl: oauthClient?.avatarUrl ?? "",
       redirectUris: oauthClient?.redirectUris ?? [],
       published: oauthClient?.published ?? false,
+      clientType: oauthClient?.clientType ?? "confidential",
     },
   });
 
@@ -79,6 +82,17 @@ export const OAuthClientForm = observer(function OAuthClientForm_({
             )}
           />
         </label>
+        <Controller
+          control={control}
+          name="clientType"
+          render={({ field }) => (
+            <InputClientType
+              value={field.value}
+              onChange={field.onChange}
+              ref={field.ref}
+            />
+          )}
+        />
         <Input
           type="text"
           label={t("Name")}

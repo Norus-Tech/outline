@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import styled from "styled-components";
 import { hover } from "@shared/styles";
 import { metaDisplay } from "@shared/utils/keyboard";
-import Share from "~/models/Share";
+import type Share from "~/models/Share";
 import Flex from "~/components/Flex";
 import Scrollable from "~/components/Scrollable";
 import SearchPopover from "~/components/SearchPopover";
@@ -52,7 +52,7 @@ function SharedSidebar({ share }: Props) {
   }
 
   return (
-    <StyledSidebar $hoverTransition={!teamAvailable} canResize={false}>
+    <StyledSidebar $hoverTransition={!teamAvailable} canCollapse={false}>
       {teamAvailable && (
         <SidebarButton
           title={team.name}
@@ -88,7 +88,8 @@ function SharedSidebar({ share }: Props) {
           ) : (
             <SharedDocumentLink
               index={0}
-              depth={0}
+              // If the root node has an icon we need some extra space for it
+              depth={rootNode.icon ? 1 : 0}
               shareId={shareId}
               node={rootNode}
               prefetchDocument={documents.prefetchDocument}

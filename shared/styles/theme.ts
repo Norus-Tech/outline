@@ -1,5 +1,5 @@
 import { darken, lighten, transparentize } from "polished";
-import { DefaultTheme, Colors } from "styled-components";
+import type { DefaultTheme, Colors } from "styled-components";
 import breakpoints from "./breakpoints";
 
 const defaultColors: Colors = {
@@ -126,10 +126,11 @@ export const buildLightTheme = (input: Partial<Colors>): DefaultTheme => {
     textDiffInserted: colors.almostBlack,
     textDiffInsertedBackground: "rgba(18, 138, 41, 0.16)",
     textDiffDeleted: colors.slateDark,
-    textDiffDeletedBackground: "#ffebe9",
+    textDiffDeletedBackground: "rgba(255, 180, 173, 0.25)",
     placeholder: "#a2b2c3",
     sidebarBackground: colors.warmGrey,
-    sidebarActiveBackground: "#d7e0ea",
+    sidebarHoverBackground: "hsl(212 31% 90% / 1)",
+    sidebarActiveBackground: "hsl(212 31% 85% / 1)",
     sidebarControlHoverBackground: "rgb(138 164 193 / 20%)",
     sidebarDraftBorder: darken("0.25", colors.warmGrey),
     sidebarText: "rgb(78, 92, 110)",
@@ -187,11 +188,12 @@ export const buildDarkTheme = (input: Partial<Colors>): DefaultTheme => {
     textSecondary: lighten(0.1, colors.slate),
     textTertiary: colors.slate,
     textDiffInserted: colors.almostWhite,
-    textDiffInsertedBackground: "rgba(63,185,80,0.3)",
+    textDiffInsertedBackground: "rgba(63,185,80,0.25)",
     textDiffDeleted: darken(0.1, colors.almostWhite),
     textDiffDeletedBackground: "rgba(248,81,73,0.15)",
     placeholder: "#596673",
     sidebarBackground: colors.veryDarkBlue,
+    sidebarHoverBackground: lighten(0.05, colors.veryDarkBlue),
     sidebarActiveBackground: lighten(0.09, colors.veryDarkBlue),
     sidebarControlHoverBackground: colors.white10,
     sidebarDraftBorder: darken("0.35", colors.slate),

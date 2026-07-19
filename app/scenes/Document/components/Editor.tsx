@@ -9,10 +9,11 @@ import { richExtensions, withComments } from "@shared/editor/nodes";
 import { TeamPreference } from "@shared/types";
 import { colorPalette } from "@shared/utils/collections";
 import Comment from "~/models/Comment";
-import Document from "~/models/Document";
-import { RefHandle } from "~/components/ContentEditable";
+import type Document from "~/models/Document";
+import type { RefHandle } from "~/components/ContentEditable";
 import { useDocumentContext } from "~/components/DocumentContext";
-import Editor, { Props as EditorProps } from "~/components/Editor";
+import type { Props as EditorProps } from "~/components/Editor";
+import Editor from "~/components/Editor";
 import Flex from "~/components/Flex";
 import Time from "~/components/Time";
 import { withUIExtensions } from "~/editor/extensions";
@@ -34,6 +35,7 @@ import DocumentMeta from "./DocumentMeta";
 import DocumentTitle from "./DocumentTitle";
 import first from "lodash/first";
 import { getLangFor } from "~/utils/language";
+import useShare from "@shared/hooks/useShare";
 
 const extensions = withUIExtensions(withComments(richExtensions));
 
@@ -67,12 +69,12 @@ function DocumentEditor(props: Props, ref: React.RefObject<any>) {
   const team = useCurrentTeam({ rejectOnEmpty: false });
   const sidebarContext = useLocationSidebarContext();
   const params = useQuery();
+  const { shareId } = useShare();
   const {
     document,
     onChangeTitle,
     onChangeIcon,
     isDraft,
-    shareId,
     readOnly,
     children,
     multiplayer,
@@ -235,7 +237,6 @@ function DocumentEditor(props: Props, ref: React.RefObject<any>) {
         placeholder={t("Type '/' to insert, or start writing…")}
         scrollTo={decodeURIComponentSafe(window.location.hash)}
         readOnly={readOnly}
-        shareId={shareId}
         userId={user?.id}
         focusedCommentId={focusedComment?.id}
         onClickCommentMark={

@@ -1,48 +1,37 @@
 import debounce from "lodash/debounce";
 import { observer } from "mobx-react";
-import { CheckboxIcon, EmailIcon, PadlockIcon } from "outline-icons";
+import { ShieldIcon } from "outline-icons";
 import { useState } from "react";
 import * as React from "react";
 import { useTranslation, Trans } from "react-i18next";
 import { toast } from "sonner";
-import { useTheme } from "styled-components";
 import { TeamPreference } from "@shared/types";
 import ConfirmationDialog from "~/components/ConfirmationDialog";
-import Flex from "~/components/Flex";
 import Heading from "~/components/Heading";
-import { InputSelect, Option } from "~/components/InputSelect";
-import PluginIcon from "~/components/PluginIcon";
+import type { Option } from "~/components/InputSelect";
+import { InputSelect } from "~/components/InputSelect";
 import Scene from "~/components/Scene";
 import Switch from "~/components/Switch";
 import Text from "~/components/Text";
-import env from "~/env";
 import useCurrentTeam from "~/hooks/useCurrentTeam";
-import useRequest from "~/hooks/useRequest";
 import useStores from "~/hooks/useStores";
 import isCloudHosted from "~/utils/isCloudHosted";
-import DomainManagement from "./components/DomainManagement";
 import SettingRow from "./components/SettingRow";
 
 function Security() {
-  const { authenticationProviders, dialogs } = useStores();
+  const { dialogs } = useStores();
   const team = useCurrentTeam();
   const { t } = useTranslation();
-  const theme = useTheme();
+
   const [data, setData] = useState({
     sharing: team.sharing,
     documentEmbeds: team.documentEmbeds,
-    guestSignin: team.guestSignin,
     defaultUserRole: team.defaultUserRole,
     memberCollectionCreate: team.memberCollectionCreate,
     memberTeamCreate: team.memberTeamCreate,
     inviteRequired: team.inviteRequired,
+    passkeysEnabled: team.passkeysEnabled,
   });
-
-  const {
-    data: providers,
-    loading,
-    request,
-  } = useRequest(authenticationProviders.fetchPage);
 
   const userRoleOptions: Option[] = React.useMemo(
     () =>
@@ -60,12 +49,6 @@ function Security() {
       ] satisfies Option[],
     [t]
   );
-
-  React.useEffect(() => {
-    if (!providers && !loading) {
-      void request();
-    }
-  }, [loading, providers, request]);
 
   const showSuccessMessage = React.useMemo(
     () =>
@@ -95,13 +78,6 @@ function Security() {
     [saveData]
   );
 
-  const handleGuestSigninChange = React.useCallback(
-    async (checked: boolean) => {
-      await saveData({ guestSignin: checked });
-    },
-    [saveData]
-  );
-
   const handleSharingChange = React.useCallback(
     async (checked: boolean) => {
       await saveData({ sharing: checked });
@@ -112,6 +88,13 @@ function Security() {
   const handleDocumentEmbedsChange = React.useCallback(
     async (checked: boolean) => {
       await saveData({ documentEmbeds: checked });
+    },
+    [saveData]
+  );
+
+  const handlePasskeysEnabledChange = React.useCallback(
+    async (checked: boolean) => {
+      await saveData({ passkeysEnabled: checked });
     },
     [saveData]
   );
@@ -199,7 +182,7 @@ function Security() {
   );
 
   return (
-    <Scene title={t("Security")} icon={<PadlockIcon />}>
+    <Scene title={t("Security")} icon={<ShieldIcon />}>
       <Heading>{t("Security")}</Heading>
       <Text as="p" type="secondary">
         <Trans>
@@ -208,57 +191,7 @@ function Security() {
         </Trans>
       </Text>
 
-      <h2>{t("Sign In")}</h2>
-      {authenticationProviders.orderedData
-        // filtering unconnected, until we have ability to connect from this screen
-        .filter((provider) => provider.isConnected)
-        .map((provider) => (
-          <SettingRow
-            key={provider.name}
-            label={
-              <Flex gap={8} align="center">
-                <PluginIcon id={provider.name} /> {provider.displayName}
-              </Flex>
-            }
-            name={provider.name}
-            description={t("Allow members to sign-in with {{ authProvider }}", {
-              authProvider: provider.displayName,
-            })}
-          >
-            <Flex align="center">
-              <CheckboxIcon
-                color={provider.isActive ? theme.accent : undefined}
-                checked={provider.isActive}
-              />{" "}
-              <Text as="p" type="secondary">
-                {provider.isActive ? t("Connected") : t("Disabled")}
-              </Text>
-            </Flex>
-          </SettingRow>
-        ))}
-      <SettingRow
-        label={
-          <Flex gap={8} align="center">
-            <EmailIcon /> {t("Email")}
-          </Flex>
-        }
-        name="guestSignin"
-        description={
-          env.EMAIL_ENABLED
-            ? t("Allow members to sign-in using their email address")
-            : t("The server must have SMTP configured to enable this setting")
-        }
-        border={false}
-      >
-        <Switch
-          id="guestSignin"
-          checked={data.guestSignin}
-          onChange={handleGuestSigninChange}
-          disabled={!env.EMAIL_ENABLED}
-        />
-      </SettingRow>
-
-      <h2>{t("Access")}</h2>
+      <Heading as="h2">{t("Invites")}</Heading>
       <SettingRow
         label={t("Allow users to send invites")}
         name={TeamPreference.MembersCanInvite}
@@ -306,9 +239,22 @@ function Security() {
         </SettingRow>
       )}
 
-      <DomainManagement onSuccess={showSuccessMessage} />
+      <Heading as="h2">{t("Authentication")}</Heading>
+      <SettingRow
+        label={t("Passkeys")}
+        name="passkeysEnabled"
+        description={t(
+          "Allow users to sign in with passkeys for passwordless authentication"
+        )}
+      >
+        <Switch
+          id="passkeysEnabled"
+          checked={data.passkeysEnabled}
+          onChange={handlePasskeysEnabledChange}
+        />
+      </SettingRow>
 
-      <h2>{t("Behavior")}</h2>
+      <Heading as="h2">{t("Behavior")}</Heading>
       <SettingRow
         label={t("Public document sharing")}
         name="sharing"

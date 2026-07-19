@@ -123,10 +123,7 @@ declare module "styled-components" {
   }
 
   export interface DefaultTheme
-    extends Colors,
-      Spacing,
-      Breakpoints,
-      EditorTheme {
+    extends Colors, Spacing, Breakpoints, EditorTheme {
     background: string;
     backgroundSecondary: string;
     backgroundTertiary: string;
@@ -145,6 +142,7 @@ declare module "styled-components" {
     placeholder: string;
     commentMarkBackground: string;
     sidebarBackground: string;
+    sidebarHoverBackground: string;
     sidebarActiveBackground: string;
     sidebarControlHoverBackground: string;
     sidebarDraftBorder: string;

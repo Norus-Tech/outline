@@ -1,7 +1,7 @@
 import { observer } from "mobx-react";
 import { useTranslation } from "react-i18next";
 import Icon from "@shared/components/Icon";
-import { NavigationNode } from "@shared/types";
+import type { NavigationNode } from "@shared/types";
 import useStores from "~/hooks/useStores";
 import { sharedModelPath } from "~/utils/routeHelpers";
 import { SharedDocumentLink } from "./SharedDocumentLink";
@@ -28,7 +28,11 @@ function CollectionLink({ node, shareId, hideRootNode }: Props) {
               title: node.title,
             },
           }}
-          icon={icon && <Icon value={icon} color={node.color} />}
+          icon={
+            icon && (
+              <Icon value={icon} initial={node.title} color={node.color} />
+            )
+          }
           label={node.title || t("Untitled")}
           depth={0}
           exact={false}
@@ -40,7 +44,7 @@ function CollectionLink({ node, shareId, hideRootNode }: Props) {
         <SharedDocumentLink
           key={childNode.id}
           index={index}
-          depth={hideRootNode ? 0 : 2}
+          depth={hideRootNode ? 1 : 2}
           shareId={shareId}
           node={childNode}
           prefetchDocument={documents.prefetchDocument}
