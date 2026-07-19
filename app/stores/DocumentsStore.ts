@@ -54,6 +54,9 @@ export default class DocumentsStore extends Store<Document> {
   backlinks: Map<string, string[]> = new Map();
 
   @observable
+  similar: Map<string, string[]> = new Map();
+
+  @observable
   movingDocumentId: string | null | undefined;
 
   importFileTypes: string[] = [
@@ -80,10 +83,7 @@ export default class DocumentsStore extends Store<Document> {
 
   @computed
   get all(): Document[] {
-    return filter(
-      this.orderedData,
-      (d) => !d.archivedAt && !d.deletedAt && !d.template
-    );
+    return filter(this.orderedData, (d) => !d.archivedAt && !d.deletedAt);
   }
 
   @computed
@@ -103,18 +103,6 @@ export default class DocumentsStore extends Store<Document> {
   @computed
   get popular(): Document[] {
     return orderBy(this.all, "popularityScore", "desc");
-  }
-
-  @computed
-  get templates(): Document[] {
-    return orderBy(
-      filter(
-        this.orderedData,
-        (d) => !d.archivedAt && !d.deletedAt && d.template
-      ),
-      "updatedAt",
-      "desc"
-    );
   }
 
   createdByUser(userId: string): Document[] {
@@ -156,21 +144,6 @@ export default class DocumentsStore extends Store<Document> {
         document.collectionId === collectionId &&
         !document.isArchived &&
         !document.isDeleted
-    );
-  }
-
-  templatesInCollection(collectionId: string): Document[] {
-    return orderBy(
-      filter(
-        this.orderedData,
-        (d) =>
-          !d.archivedAt &&
-          !d.deletedAt &&
-          d.template === true &&
-          d.collectionId === collectionId
-      ),
-      "updatedAt",
-      "desc"
     );
   }
 
@@ -243,11 +216,6 @@ export default class DocumentsStore extends Store<Document> {
   }
 
   @computed
-  get templatesAlphabetical(): Document[] {
-    return naturalSort(this.templates, "title");
-  }
-
-  @computed
   get totalDrafts(): number {
     return this.drafts().length;
   }
@@ -289,21 +257,41 @@ export default class DocumentsStore extends Store<Document> {
   }
 
   @action
-  fetchBacklinks = async (documentId: string): Promise<void> => {
-    const documents = await this.fetchAll({
-      backlinkDocumentId: documentId,
-    });
+  fetchRelationships = async (documentId: string): Promise<void> => {
+    const res = await client.post("/relationships.list", { documentId });
+    invariant(res?.data, "Relationships not available");
 
-    runInAction("DocumentsStore#fetchBacklinks", () => {
-      this.backlinks.set(
-        documentId,
-        documents.map((doc) => doc.id)
-      );
+    runInAction("DocumentsStore#fetchRelationships", () => {
+      res.data.documents.forEach(this.add);
+      this.addPolicies(res.policies);
+
+      const backlinkIds: string[] = [];
+      const similarIds: string[] = [];
+
+      for (const relationship of res.data.relationships) {
+        if (relationship.type === "backlink") {
+          backlinkIds.push(relationship.reverseDocumentId);
+        } else if (relationship.type === "similar") {
+          similarIds.push(relationship.reverseDocumentId);
+        }
+      }
+
+      this.backlinks.set(documentId, backlinkIds);
+      this.similar.set(documentId, similarIds);
     });
   };
 
   getBacklinkedDocuments(documentId: string): Document[] {
     const documentIds = this.backlinks.get(documentId) || [];
+    return orderBy(
+      compact(documentIds.map((id) => this.data.get(id))),
+      "title",
+      "asc"
+    );
+  }
+
+  getSimilarDocuments(documentId: string): Document[] {
+    const documentIds = this.similar.get(documentId) || [];
     return orderBy(
       compact(documentIds.map((id) => this.data.get(id))),
       "title",
@@ -357,14 +345,6 @@ export default class DocumentsStore extends Store<Document> {
   fetchRecentlyUpdated = async (
     options?: PaginationParams
   ): Promise<Document[]> => this.fetchNamedPage("list", options);
-
-  @action
-  fetchTemplates = async (options?: PaginationParams): Promise<Document[]> =>
-    this.fetchNamedPage("list", { ...options, template: true });
-
-  @action
-  fetchAllTemplates = async (options?: PaginationParams): Promise<Document[]> =>
-    this.fetchAll({ ...options, template: true });
 
   @action
   fetchAlphabetical = async (options?: PaginationParams): Promise<Document[]> =>
@@ -492,34 +472,6 @@ export default class DocumentsStore extends Store<Document> {
     }
 
     return;
-  };
-
-  @action
-  templatize = async ({
-    id,
-    collectionId,
-    publish,
-  }: {
-    id: string;
-    collectionId: string | null;
-    publish: boolean;
-  }): Promise<Document | null | undefined> => {
-    const doc: Document | null | undefined = this.data.get(id);
-    invariant(doc, "Document should exist");
-
-    if (doc.template) {
-      return;
-    }
-
-    const res = await client.post("/documents.templatize", {
-      id,
-      collectionId,
-      publish,
-    });
-    invariant(res?.data, "Document not available");
-    this.addPolicies(res.policies);
-    this.add(res.data);
-    return this.data.get(res.data.id);
   };
 
   override fetch = (id: string, options: FetchOptions = {}) =>
