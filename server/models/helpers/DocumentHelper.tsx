@@ -157,15 +157,30 @@ export class DocumentHelper {
    * @param options Options for the conversion
    * @returns The document title and content as a Markdown string
    */
-  static toMarkdown(
+  static async toMarkdown(
     document: Document | Revision | Collection | ProsemirrorData,
     options?: {
       /** Whether to include the document title (default: true) */
       includeTitle?: boolean;
+      /** Whether to sign attachment urls, and if so for how many seconds is the signature valid */
+      signedUrls?: number;
+      /** The team context */
+      teamId?: string;
     }
   ) {
+    let node = DocumentHelper.toProsemirror(document);
+
+    if (options?.signedUrls && options?.teamId) {
+      const data = await ProsemirrorHelper.signAttachmentUrls(
+        node,
+        options.teamId,
+        options.signedUrls
+      );
+      node = Node.fromJSON(schema, data);
+    }
+
     const text = serializer
-      .serialize(DocumentHelper.toProsemirror(document))
+      .serialize(node)
       .replace(/(^|\n)\\(\n|$)/g, "\n\n")
       .replace(/“/g, '"')
       .replace(/”/g, '"')
@@ -173,20 +188,16 @@ export class DocumentHelper {
       .replace(/’/g, "'")
       .trim();
 
-    if (document instanceof Collection) {
-      return text;
-    }
-
     if (
-      (document instanceof Document || document instanceof Revision) &&
+      (document instanceof Collection ||
+        document instanceof Document ||
+        document instanceof Revision) &&
       options?.includeTitle !== false
     ) {
       const iconType = determineIconType(document.icon);
-
-      const title = `${iconType === IconType.Emoji ? document.icon + " " : ""}${
-        document.title
-      }`;
-
+      const name =
+        document instanceof Collection ? document.name : document.title;
+      const title = `${iconType === IconType.Emoji ? document.icon + " " : ""}${name}`;
       return `# ${title}\n\n${text}`;
     }
 
